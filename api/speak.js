@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const WebSocket = require("ws");
 
 const TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
-const VERSION = "1-130.0.2849.68";
+const VERSION = "1-143.0.3650.75";
 const VOICES = {
   "en-US": { f: "en-US-AriaNeural", m: "en-US-GuyNeural" },
   "fil-PH": { f: "fil-PH-BlessicaNeural", m: "fil-PH-AngeloNeural" },
@@ -29,7 +29,7 @@ function synth(text, voice, lang) {
         Pragma: "no-cache",
         "Cache-Control": "no-cache",
         Origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
         "Accept-Language": "en-US,en;q=0.9",
       },
     });
@@ -93,6 +93,6 @@ module.exports = async (req, res) => {
     return res.status(200).send(audio);
   } catch (e) {
     console.error("speak failed", String(e).slice(0, 200));
-    return res.status(502).json({ error: "Voice unavailable" });
+    return res.status(502).json({ error: "Voice unavailable", detail: String(e && e.message || e).slice(0, 160) });
   }
 };
