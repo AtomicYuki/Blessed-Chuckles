@@ -18,7 +18,7 @@ function limited(ip) {
   const arr = (hits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
   arr.push(now);
   hits.set(ip, arr);
-  return arr.length > 40;
+  return arr.length > 150;
 }
 
 async function tts(model, text, voice) {
@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
   if (!text) return res.status(400).json({ error: "No text" });
   const voice = VOICES[b.gender === "m" ? "m" : "f"];
   let last = "";
-  for (const m of MODELS) {
+  for (const m of [MODELS[0], MODELS[0], MODELS[1] || MODELS[0]]) {
     try {
       const audio = await tts(m, text, voice);
       res.setHeader("Content-Type", "audio/wav");
