@@ -138,9 +138,9 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
   }
   function chunks(text){
     var parts=text.replace(/\s+/g,' ').match(/[^.!?]+[.!?]*/g)||[text];
-    var out=[],cur='';
-    parts.forEach(function(p){if((cur+p).length>420&&cur){out.push(cur);cur=p;}else cur+=p;});
-    if(cur)out.push(cur);
+    var out=[parts[0].trim()],cur='';
+    parts.slice(1).forEach(function(p){if((cur+p).length>260&&cur){out.push(cur.trim());cur=p;}else cur+=p;});
+    if(cur.trim())out.push(cur.trim());
     return out;
   }
   var curAudio=null,speakId=0,natural=true;
@@ -170,13 +170,11 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
     if(curAudio){try{curAudio.pause();}catch(e){}curAudio=null;}
     var id=++speakId,lang=langSel.value,g=genderSel.value,q=chunks(text),i=0;
     setState('speaking');
-    var pre=natural?fetchAudio(q[0],lang,g):null;
+    var proms=q.map(function(x){var p=fetchAudio(x,lang,g);p.catch(function(){});return p;});
     (function next(){
       if(id!==speakId)return;
       if(i>=q.length){finishSpeak(done,id);return;}
-      var cur=pre;var idx=i++;
-      pre=(natural&&i<q.length)?fetchAudio(q[i],lang,g):null;
-      if(!cur){if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);return;}
+      var idx=i++,cur=proms[idx];
       cur.then(function(url){
         if(id!==speakId)return;
         var a=new Audio(url);curAudio=a;a.volume=1;
