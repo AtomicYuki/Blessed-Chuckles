@@ -139,12 +139,16 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
   function chunks(text){
     var parts=text.replace(/\s+/g,' ').match(/[^.!?]+[.!?]*/g)||[text];
     var out=[],cur='';
-    parts.forEach(function(p){if((cur+p).length>180&&cur){out.push(cur);cur=p;}else cur+=p;});
+    parts.forEach(function(p){if((cur+p).length>420&&cur){out.push(cur);cur=p;}else cur+=p;});
     if(cur)out.push(cur);
     return out;
   }
   var curAudio=null,speakId=0,natural=true;
-  function fetchAudio(text,lang,g){
+  function fetchAudio(text,lang,g,tries){
+    tries=tries===undefined?2:tries;
+    return fetchAudio1(text,lang,g).catch(function(e){if(tries>0)return new Promise(function(r){setTimeout(r,700);}).then(function(){return fetchAudio(text,lang,g,tries-1);});throw e;});
+  }
+  function fetchAudio1(text,lang,g){
     return fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text,lang:lang,gender:g})})
       .then(function(r){if(!r.ok)throw new Error('x');return r.blob();})
       .then(function(bl){if(!bl.size)throw new Error('x');return URL.createObjectURL(bl);});
@@ -177,10 +181,10 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
         if(id!==speakId)return;
         var a=new Audio(url);curAudio=a;a.volume=1;
         a.onended=function(){URL.revokeObjectURL(url);next();};
-        a.onerror=function(){natural=false;if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);};
-        var p=a.play();if(p&&p.catch)p.catch(function(){natural=false;if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);});
+        a.onerror=function(){if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);};
+        var p=a.play();if(p&&p.catch)p.catch(function(){if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);});
       }).catch(function(){
-        natural=false;
+        
         if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);
       });
     })();
