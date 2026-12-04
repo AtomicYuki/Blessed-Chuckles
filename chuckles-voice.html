@@ -96,7 +96,7 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
     <textarea id="t" rows="1" maxlength="1500" placeholder="Or type here" aria-label="Your message"></textarea>
     <button id="b" class="send" type="submit">Send</button>
   </form>
-  <p class="note">Chuckles is an AI, not a priest, counselor or doctor. It cannot give medical advice. Please do not share names, addresses or passwords. Chats are not saved. Your browser turns your voice into text (Chrome does this with Google), so please do not talk about private details of other people.</p>
+  <p class="note">Chuckles is a computer companion, not a real person, priest, counselor or doctor, and cannot give medical advice. Please do not share names, addresses or passwords. Chats are not saved. Your browser turns your voice into text (Chrome does this with Google), so please do not talk about private details of other people.</p>
 </div>
 
 <script>
@@ -143,25 +143,54 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
     if(cur)out.push(cur);
     return out;
   }
-  function speak(text,done){
-    if(text)text=text.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/[*_#`]/g,'').trim();
-    if(!synth||!voiceReplies||!text){done&&done();return;}
-    synth.cancel();
-    var lang=langSel.value,g=genderSel.value,v=pickVoice(lang,g),q=chunks(text),i=0;
-    setState('speaking');
+  var curAudio=null,speakId=0,natural=true;
+  function fetchAudio(text,lang,g){
+    return fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:text,lang:lang,gender:g})})
+      .then(function(r){if(!r.ok)throw new Error('x');return r.blob();})
+      .then(function(bl){if(!bl.size)throw new Error('x');return URL.createObjectURL(bl);});
+  }
+  function browserSpeak(q,lang,g,id,done){
+    var v=pickVoice(lang,g),i=0;
     (function next(){
-      if(i>=q.length||state!=='speaking'){finishSpeak(done);return;}
+      if(id!==speakId||i>=q.length){finishSpeak(done,id);return;}
       var u=new SpeechSynthesisUtterance(q[i++]);
       u.lang=lang;if(v)u.voice=v;u.rate=0.85;u.pitch=(g==='m'?0.85:0.95);u.volume=0.9;
-      u.onend=next;u.onerror=function(){finishSpeak(done);};
+      u.onend=next;u.onerror=function(){finishSpeak(done,id);};
       synth.speak(u);
     })();
   }
-  function finishSpeak(done){
+  function speak(text,done){
+    if(text)text=text.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/[*_#`]/g,'').trim();
+    if(!voiceReplies||!text){done&&done();return;}
+    if(synth)synth.cancel();
+    if(curAudio){try{curAudio.pause();}catch(e){}curAudio=null;}
+    var id=++speakId,lang=langSel.value,g=genderSel.value,q=chunks(text),i=0;
+    setState('speaking');
+    var pre=natural?fetchAudio(q[0],lang,g):null;
+    (function next(){
+      if(id!==speakId)return;
+      if(i>=q.length){finishSpeak(done,id);return;}
+      var cur=pre;var idx=i++;
+      pre=(natural&&i<q.length)?fetchAudio(q[i],lang,g):null;
+      if(!cur){if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);return;}
+      cur.then(function(url){
+        if(id!==speakId)return;
+        var a=new Audio(url);curAudio=a;a.volume=1;
+        a.onended=function(){URL.revokeObjectURL(url);next();};
+        a.onerror=function(){natural=false;if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);};
+        var p=a.play();if(p&&p.catch)p.catch(function(){natural=false;if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);});
+      }).catch(function(){
+        natural=false;
+        if(synth)browserSpeak(q.slice(idx),lang,g,id,done);else finishSpeak(done,id);
+      });
+    })();
+  }
+  function finishSpeak(done,id){
+    if(id!==undefined&&id!==speakId)return;
     if(state==='speaking')setState('idle');
     done&&done();
   }
-  function stopSpeaking(){if(synth)synth.cancel();if(state==='speaking')setState('idle');}
+  function stopSpeaking(){speakId++;if(curAudio){try{curAudio.pause();}catch(e){}curAudio=null;}if(synth)synth.cancel();if(state==='speaking')setState('idle');}
 
   /* ---------- voice in ---------- */
   function startListening(){
@@ -213,7 +242,7 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
     speak('You matter, and you do not have to face this alone. Please reach out to someone right now. Call or text 1553, the crisis hotline. If you are in danger, call 911. And please tell someone near you.',function(){});
   }
 
-  /* ---------- Bible verses (real Douay-Rheims text from the site, never from the AI) ---------- */
+  /* ---------- Bible verses (real Douay-Rheims text from the site, never made up) ---------- */
   var BOOKS=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Tobit","Judith","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Songs","Wisdom","Sirach","Isaiah","Jeremiah","Lamentations","Baruch","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi","1 Maccabees","2 Maccabees","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Apocalypse"];
   function verse(ref){
     var m=/^\s*([1-3]?\s?[A-Za-z ]+?)\s+(\d+):(\d+)(?:\s*-\s*(\d+))?\s*$/.exec(ref);
