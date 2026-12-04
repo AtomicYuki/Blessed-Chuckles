@@ -1,63 +1,15 @@
-// Chuckles voice: turns text into natural speech using Microsoft's free neural voices.
-// No API key needed. If this ever fails, the voice page falls back to the browser's own voice.
-const crypto = require("crypto");
-const WebSocket = require("ws");
+// Chuckles voice: natural, calm speech using Google Gemini text to speech.
+// Uses the same GEMINI_API_KEY the chat already uses. If it fails, the page falls back to the browser voice.
+const MODELS = [process.env.GEMINI_TTS_MODEL, "gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts"].filter(Boolean);
+const VOICES = { f: "Sulafat", m: "Charon" };
 
-const TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
-const VERSION = "1-143.0.3650.75";
-const VOICES = {
-  "en-US": { f: "en-US-AriaNeural", m: "en-US-GuyNeural" },
-  "fil-PH": { f: "fil-PH-BlessicaNeural", m: "fil-PH-AngeloNeural" },
-};
-
-function gec() {
-  let ticks = Math.floor(Date.now() / 1000) + 11644473600;
-  ticks -= ticks % 300;
-  ticks *= 1e7;
-  return crypto.createHash("sha256").update(String(ticks) + TOKEN, "ascii").digest("hex").toUpperCase();
-}
-const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-const uuid = () => crypto.randomUUID().replace(/-/g, "");
-
-function synth(text, voice, lang) {
-  return new Promise((resolve, reject) => {
-    const url =
-      "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?TrustedClientToken=" + TOKEN +
-      "&Sec-MS-GEC=" + gec() + "&Sec-MS-GEC-Version=" + VERSION + "&ConnectionId=" + uuid();
-    const ws = new WebSocket(url, {
-      headers: {
-        Pragma: "no-cache",
-        "Cache-Control": "no-cache",
-        Origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-    });
-    const chunks = [];
-    const timer = setTimeout(() => { try { ws.close(); } catch (e) {} reject(new Error("timeout")); }, 12000);
-    const ts = () => new Date().toUTCString().replace("GMT", "GMT+0000 (Coordinated Universal Time)");
-    ws.on("open", () => {
-      ws.send("X-Timestamp:" + ts() + "\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n" +
-        '{"context":{"synthesis":{"audio":{"metadataoptions":{"sentenceBoundaryEnabled":"false","wordBoundaryEnabled":"false"},"outputFormat":"audio-24khz-48kbitrate-mono-mp3"}}}}\r\n');
-      const ssml = "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='" + lang + "'><voice name='" + voice +
-        "'><prosody pitch='-2Hz' rate='-12%' volume='+0%'>" + esc(text) + "</prosody></voice></speak>";
-      ws.send("X-RequestId:" + uuid() + "\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:" + ts() + "Z\r\nPath:ssml\r\n\r\n" + ssml);
-    });
-    ws.on("message", (data, isBinary) => {
-      if (isBinary) {
-        const buf = Buffer.from(data);
-        const hl = buf.readUInt16BE(0);
-        const head = buf.slice(2, 2 + hl).toString();
-        if (/Path:audio/.test(head)) chunks.push(buf.slice(2 + hl));
-      } else if (/Path:turn\.end/.test(data.toString())) {
-        clearTimeout(timer);
-        try { ws.close(); } catch (e) {}
-        resolve(Buffer.concat(chunks));
-      }
-    });
-    ws.on("error", (e) => { clearTimeout(timer); reject(e); });
-    ws.on("close", () => { clearTimeout(timer); if (chunks.length) resolve(Buffer.concat(chunks)); });
-  });
+function wav(pcm, rate) {
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0); h.writeUInt32LE(36 + pcm.length, 4); h.write("WAVE", 8); h.write("fmt ", 12);
+  h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
+  h.write("data", 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm]);
 }
 
 const hits = new Map();
@@ -69,30 +21,47 @@ function limited(ip) {
   return arr.length > 40;
 }
 
+async function tts(model, text, voice) {
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: "Say this in a calm, soft, slow, warm and comforting voice, like a kind friend sitting beside someone: " + text }] }],
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+      },
+    }),
+  });
+  if (!r.ok) throw new Error(model + " " + r.status + " " + (await r.text()).slice(0, 120));
+  const d = await r.json();
+  const part = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0];
+  const b64 = part && part.inlineData && part.inlineData.data;
+  if (!b64) throw new Error(model + " no audio");
+  return wav(Buffer.from(b64, "base64"), 24000);
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
   const ip = String(req.headers["x-forwarded-for"] || "x").split(",")[0].trim();
   if (limited(ip)) return res.status(429).json({ error: "Slow down" });
+  if (!process.env.GEMINI_API_KEY) return res.status(500).json({ error: "No key" });
   let b = req.body;
   if (typeof b === "string") { try { b = JSON.parse(b); } catch (e) { b = {}; } }
   b = b || {};
-  let text = String(b.text || "")
+  const text = String(b.text || "")
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
-    .replace(/[*_#`]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 700);
+    .replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim().slice(0, 700);
   if (!text) return res.status(400).json({ error: "No text" });
-  const lang = b.lang === "fil-PH" ? "fil-PH" : "en-US";
-  const voice = VOICES[lang][b.gender === "m" ? "m" : "f"];
-  try {
-    const audio = await synth(text, voice, lang);
-    if (!audio.length) return res.status(502).json({ error: "No audio" });
-    res.setHeader("Content-Type", "audio/mpeg");
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(200).send(audio);
-  } catch (e) {
-    console.error("speak failed", String(e).slice(0, 200));
-    return res.status(502).json({ error: "Voice unavailable", detail: String(e && e.message || e).slice(0, 160) });
+  const voice = VOICES[b.gender === "m" ? "m" : "f"];
+  let last = "";
+  for (const m of MODELS) {
+    try {
+      const audio = await tts(m, text, voice);
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(200).send(audio);
+    } catch (e) { last = String(e.message || e); console.error("speak failed", last); }
   }
+  return res.status(502).json({ error: "Voice unavailable", detail: last.slice(0, 200) });
 };
