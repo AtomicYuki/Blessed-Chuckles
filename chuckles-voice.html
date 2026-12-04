@@ -144,6 +144,7 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
     return out;
   }
   function speak(text,done){
+    if(text)text=text.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/[*_#`]/g,'').trim();
     if(!synth||!voiceReplies||!text){done&&done();return;}
     synth.cancel();
     var lang=langSel.value,g=genderSel.value,v=pickVoice(lang,g),q=chunks(text),i=0;
