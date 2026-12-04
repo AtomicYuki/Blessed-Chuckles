@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Talk to Chuckles | Blessed Chuckles</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#061629;--navy2:#0b2038;--gold:#d8b56c;--white:#f7f8fb;--muted:#aab8c8;--line:rgba(220,231,244,.14);--me:#d8b56c;--bot:#0f2740;--red:#c9788a}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--navy);color:var(--white);font-family:'DM Sans',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 24px}
+.wrap{width:100%;max-width:720px}
+header{display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+header img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+header h1{font:600 22px 'Playfair Display',Georgia,serif;margin:0}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+header a{margin-left:auto;color:var(--gold);font-size:14px;text-decoration:none;white-space:nowrap}
+.hot{margin:12px 0 0;padding:10px 14px;border:1px solid rgba(201,120,138,.5);background:#1b1520;border-radius:12px;font-size:14px;line-height:1.5;color:#ecd9de}
+.hot a{color:var(--gold);font-weight:700;text-decoration:none}
+.stage{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 0 10px}
+#mic{width:132px;height:132px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ecd093,#c99f4d);color:#1a1405;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(216,181,108,.5);transition:transform .15s}
+#mic:active{transform:scale(.96)}
+#mic:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#mic svg{width:54px;height:54px}
+#mic.listening{animation:pulse 1.6s infinite;background:radial-gradient(circle at 35% 30%,#f3c7d0,#c9788a)}
+#mic.thinking{animation:breathe 1.8s ease-in-out infinite;opacity:.85}
+#mic.speaking{animation:pulse2 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(201,120,138,.55)}70%{box-shadow:0 0 0 30px rgba(201,120,138,0)}100%{box-shadow:0 0 0 0 rgba(201,120,138,0)}}
+@keyframes pulse2{0%{box-shadow:0 0 0 0 rgba(216,181,108,.5)}70%{box-shadow:0 0 0 26px rgba(216,181,108,0)}100%{box-shadow:0 0 0 0 rgba(216,181,108,0)}}
+@keyframes breathe{50%{transform:scale(.94)}}
+@media(prefers-reduced-motion:reduce){#mic.listening,#mic.thinking,#mic.speaking{animation:none}}
+#status{font:600 18px 'Playfair Display',Georgia,serif;text-align:center;min-height:26px}
+#live{color:var(--muted);font-size:15px;text-align:center;min-height:22px;max-width:92%;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.chip{background:var(--navy2);border:1px solid var(--line);color:var(--white);border-radius:999px;padding:8px 14px;font:500 14px 'DM Sans',sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+select.chip{appearance:auto}
+#log{padding:14px 0;display:flex;flex-direction:column;gap:12px}
+.m{max-width:86%;padding:12px 15px;border-radius:16px;line-height:1.55;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:var(--bot);border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.me{background:var(--me);color:#1a1405;align-self:flex-end;border-bottom-right-radius:4px}
+.verse{align-self:flex-start;max-width:86%;border-left:3px solid var(--gold);padding:8px 14px;margin:-4px 0 0 6px;font:italic 400 17px/1.55 'Source Serif 4',Georgia,serif;color:#e9edf3}
+.verse b{display:block;font:600 13px 'DM Sans',sans-serif;font-style:normal;color:var(--gold);margin-top:6px;letter-spacing:.04em}
+.crisis{align-self:stretch;background:#2a1a1f;border:1px solid var(--red);border-radius:14px;padding:16px;line-height:1.6}
+.crisis h2{margin:0 0 6px;font:600 18px 'Playfair Display',serif}
+.crisis a{color:var(--gold);font-weight:700;font-size:20px;text-decoration:none;display:inline-block;margin:4px 0}
+form{display:flex;gap:10px;padding:6px 0}
+textarea{flex:1;min-width:0;resize:none;background:var(--navy2);color:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;min-height:50px;max-height:140px}
+textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+.send{background:var(--gold);color:#1a1405;border:0;border-radius:14px;padding:0 20px;font:700 16px 'DM Sans',sans-serif;cursor:pointer}
+.send:disabled{opacity:.5;cursor:default}
+.note{color:var(--muted);font-size:12.5px;text-align:center;padding:10px 0 0;line-height:1.55}
+#unsupported{display:none;margin-top:14px;background:var(--navy2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--muted);line-height:1.5}
+@media(max-width:480px){.m,.verse{max-width:94%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.jpg" alt="">
+    <div><h1>Chuckles</h1><p>Talk to me. I am here to listen.</p></div>
+    <a href="/">Back to site</a>
+  </header>
+
+  <div class="hot" role="note">Feeling like you might hurt yourself? Call or text <a href="tel:1553">1553</a> (NCMH Crisis Hotline, free) or <a href="tel:09178998727">0917 899 8727</a> right now. In danger, call <a href="tel:911">911</a>.</div>
+
+  <div class="stage">
+    <button id="mic" type="button" aria-label="Tap to talk to Chuckles">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <div id="status" aria-live="polite">Tap the circle and talk</div>
+    <div id="live"></div>
+    <div class="row">
+      <select id="lang" class="chip" aria-label="Language">
+        <option value="en-US">English</option>
+        <option value="fil-PH">Tagalog</option>
+      </select>
+      <select id="gender" class="chip" aria-label="Chuckles voice">
+        <option value="f">Voice: Female</option>
+        <option value="m">Voice: Male</option>
+      </select>
+      <button id="voiceOn" class="chip" type="button" aria-pressed="true">Voice replies: on</button>
+      <button id="hands" class="chip" type="button" aria-pressed="false">Hands free: off</button>
+      <button id="stop" class="chip" type="button">Stop talking</button>
+    </div>
+    <div id="unsupported">Talking works best in Chrome or Edge on your phone or computer. If the circle does not work, you can type below and Chuckles will still read the answer out loud.</div>
+  </div>
+
+  <div id="log" aria-live="polite"></div>
+
+  <form id="f">
+    <textarea id="t" rows="1" maxlength="1500" placeholder="Or type here" aria-label="Your message"></textarea>
+    <button id="b" class="send" type="submit">Send</button>
+  </form>
+  <p class="note">Chuckles is an AI, not a priest, counselor or doctor. It cannot give medical advice. Please do not share names, addresses or passwords. Chats are not saved. Your browser turns your voice into text (Chrome does this with Google), so please do not talk about private details of other people.</p>
+</div>
+
+<script>
+(function(){
+  var mic=document.getElementById('mic'),statusEl=document.getElementById('status'),live=document.getElementById('live'),
+      log=document.getElementById('log'),f=document.getElementById('f'),t=document.getElementById('t'),b=document.getElementById('b'),
+      langSel=document.getElementById('lang'),genderSel=document.getElementById('gender'),voiceBtn=document.getElementById('voiceOn'),handsBtn=document.getElementById('hands'),stopBtn=document.getElementById('stop'),
+      unsupported=document.getElementById('unsupported');
+  var history=[],busy=false,state='idle',rec=null,voiceReplies=true,hands=false,heard='';
+  var CRISIS=/(kill myself|end my life|suicide|suicidal|want to die|wanna die|don'?t want to live|hurt myself|self.?harm|cut myself|magpakamatay|magpapakamatay|ayoko na mabuhay|gusto ko nang mamatay|gusto kong mamatay|saktan ang sarili)/i;
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  var synth=window.speechSynthesis;
+  if(!SR)unsupported.style.display='block';
+  try{var sg=localStorage.getItem('chk_voice');if(sg==='m'||sg==='f')genderSel.value=sg;}catch(e){}
+  genderSel.addEventListener('change',function(){try{localStorage.setItem('chk_voice',genderSel.value);}catch(e){}stopSpeaking();speak(genderSel.value==='m'?'Hello, I am Chuckles. I am here to listen.':'Hello, I am Chuckles. I am here to listen.',function(){});});
+
+  function setState(s,text){
+    state=s;mic.className=s==='idle'?'':s;
+    statusEl.textContent=text||({idle:'Tap the circle and talk',listening:'I am listening...',thinking:'Let me think...',speaking:'Chuckles is speaking'})[s];
+    mic.setAttribute('aria-label',s==='listening'?'Tap to stop listening':'Tap to talk to Chuckles');
+  }
+  function add(cls,text){var d=document.createElement('div');d.className=cls;d.textContent=text;log.appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});return d;}
+
+  /* ---------- voice out ---------- */
+  var voices=[];
+  function loadVoices(){voices=synth?synth.getVoices():[];}
+  if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
+  var FEMALE=/(aria|jenny|samantha|zira|female|karen|moira|tessa|libby|sonia|natasha|hazel|susan|heera|victoria|allison|ava|emma|joanna|salli|kendra|kimberly|michelle|google us english|blessica|fiona|veena)/i;
+  var MALE=/(guy|davis|david|mark|male|daniel|alex|fred|ryan|george|james|tony|brandon|christopher|eric|roger|steffan|thomas|oliver|rodrigo|angelo|fable)/i;
+  function pickVoice(lang,g){
+    var base=lang.slice(0,2).toLowerCase();
+    var list=voices.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(base)===0;});
+    if(lang==='fil-PH'&&!list.length)list=voices.filter(function(v){return /^(fil|tl)/i.test(v.lang);});
+    if(!list.length)return null;
+    var want=list.filter(function(v){return g==='m'?(MALE.test(v.name)&&!/female/i.test(v.name)):FEMALE.test(v.name);});
+    if(want.length){var nat=want.filter(function(v){return /natural|online/i.test(v.name);});return nat[0]||want[0];}
+    var other=list.filter(function(v){return g==='m'?!FEMALE.test(v.name):!MALE.test(v.name);});
+    return other[0]||list[0];
+  }
+  function chunks(text){
+    var parts=text.replace(/\s+/g,' ').match(/[^.!?]+[.!?]*/g)||[text];
+    var out=[],cur='';
+    parts.forEach(function(p){if((cur+p).length>180&&cur){out.push(cur);cur=p;}else cur+=p;});
+    if(cur)out.push(cur);
+    return out;
+  }
+  function speak(text,done){
+    if(!synth||!voiceReplies||!text){done&&done();return;}
+    synth.cancel();
+    var lang=langSel.value,g=genderSel.value,v=pickVoice(lang,g),q=chunks(text),i=0;
+    setState('speaking');
+    (function next(){
+      if(i>=q.length||state!=='speaking'){finishSpeak(done);return;}
+      var u=new SpeechSynthesisUtterance(q[i++]);
+      u.lang=lang;if(v)u.voice=v;u.rate=0.85;u.pitch=(g==='m'?0.85:0.95);u.volume=0.9;
+      u.onend=next;u.onerror=function(){finishSpeak(done);};
+      synth.speak(u);
+    })();
+  }
+  function finishSpeak(done){
+    if(state==='speaking')setState('idle');
+    done&&done();
+  }
+  function stopSpeaking(){if(synth)synth.cancel();if(state==='speaking')setState('idle');}
+
+  /* ---------- voice in ---------- */
+  function startListening(){
+    if(!SR){statusEl.textContent='Please type below. Talking is not supported in this browser.';return;}
+    if(busy)return;
+    stopSpeaking();
+    try{rec=new SR();}catch(e){return;}
+    rec.lang=langSel.value;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+    heard='';live.textContent='';
+    var gotFinal=false;
+    rec.onstart=function(){setState('listening');};
+    rec.onresult=function(e){
+      var txt='';for(var i=e.resultIndex;i<e.results.length;i++){txt+=e.results[i][0].transcript;if(e.results[i].isFinal)gotFinal=true;}
+      heard=txt;live.textContent=txt;
+    };
+    rec.onerror=function(e){
+      if(e.error==='not-allowed'||e.error==='service-not-allowed'){setState('idle','Please allow the microphone, or type below.');}
+      else if(e.error==='no-speech'){setState('idle','I did not hear anything. Tap and try again.');}
+      else if(e.error!=='aborted'){setState('idle','I could not hear that. Tap and try again, or type below.');}
+    };
+    rec.onend=function(){
+      if(state==='listening'){
+        var said=(heard||'').trim();live.textContent='';
+        if(said)handle(said);else setState('idle','I did not hear anything. Tap and try again.');
+      }
+    };
+    try{rec.start();}catch(e){setState('idle');}
+  }
+  function stopListening(){if(rec){try{rec.stop();}catch(e){}}}
+
+  mic.addEventListener('click',function(){
+    if(state==='listening')stopListening();
+    else if(state==='speaking'){stopSpeaking();startListening();}
+    else if(state==='idle')startListening();
+  });
+  stopBtn.addEventListener('click',stopSpeaking);
+  voiceBtn.addEventListener('click',function(){voiceReplies=!voiceReplies;voiceBtn.setAttribute('aria-pressed',voiceReplies);voiceBtn.textContent='Voice replies: '+(voiceReplies?'on':'off');if(!voiceReplies)stopSpeaking();});
+  handsBtn.addEventListener('click',function(){hands=!hands;handsBtn.setAttribute('aria-pressed',hands);handsBtn.textContent='Hands free: '+(hands?'on':'off');});
+  window.addEventListener('pagehide',function(){if(synth)synth.cancel();if(rec){try{rec.abort();}catch(e){}}});
+
+  /* ---------- crisis ---------- */
+  function crisisCard(){
+    var d=document.createElement('div');d.className='crisis';
+    d.innerHTML='<h2>You matter, and you do not have to face this alone.</h2>Please reach out to someone right now.<br>'+
+      '<a href="tel:1553">Call 1553</a> (NCMH Crisis Hotline, free, 24 hours)<br>'+
+      '<a href="tel:09178998727">0917 899 8727</a> (call or text)<br>'+
+      'If you are in danger, call <b>911</b>. Please also tell someone near you, a family member, a friend or your parish priest.';
+    log.appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});
+    speak('You matter, and you do not have to face this alone. Please reach out to someone right now. Call or text 1553, the crisis hotline. If you are in danger, call 911. And please tell someone near you.',function(){});
+  }
+
+  /* ---------- Bible verses (real Douay-Rheims text from the site, never from the AI) ---------- */
+  var BOOKS=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra","Nehemiah","Tobit","Judith","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Songs","Wisdom","Sirach","Isaiah","Jeremiah","Lamentations","Baruch","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi","1 Maccabees","2 Maccabees","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter","1 John","2 John","3 John","Jude","Apocalypse"];
+  function verse(ref){
+    var m=/^\s*([1-3]?\s?[A-Za-z ]+?)\s+(\d+):(\d+)(?:\s*-\s*(\d+))?\s*$/.exec(ref);
+    if(!m)return Promise.resolve();
+    var name=m[1].trim().toLowerCase(),ch=+m[2],v1=+m[3],v2=m[4]?+m[4]:+m[3];
+    if(v2<v1||v2-v1>5)return Promise.resolve();
+    var i=-1;for(var k=0;k<BOOKS.length;k++){if(BOOKS[k].toLowerCase()===name){i=k;break;}}
+    if(i<0)return Promise.resolve();
+    return fetch('/bible/'+i+'.json').then(function(r){return r.json();}).then(function(book){
+      var c=book[ch-1];if(!c)return;
+      var out=[];for(var v=v1;v<=v2;v++){if(!c[v-1])return;out.push(c[v-1]);}
+      var d=document.createElement('div');d.className='verse';
+      d.appendChild(document.createTextNode(out.join(' ')));
+      var bb=document.createElement('b');bb.textContent=BOOKS[i]+' '+ch+':'+v1+(v2>v1?'-'+v2:'')+' (Douay-Rheims)';
+      d.appendChild(bb);log.appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});
+    }).catch(function(){});
+  }
+
+  /* ---------- talk to Chuckles ---------- */
+  function handle(msg){
+    if(busy)return;
+    add('m me',msg);
+    if(CRISIS.test(msg)){crisisCard();return;}
+    history.push({role:'user',content:msg});
+    busy=true;b.disabled=true;setState('thinking');
+    fetch('/api/chuckles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history,voice:true})})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(j.crisis){crisisCard();return;}
+        var reply=j.reply||'I am having trouble right now. Please try again in a moment.';
+        history.push({role:'assistant',content:reply});
+        var verses=[],text=reply.replace(/\[\[\s*verse:\s*([^\]]+?)\s*\]\]/gi,function(_,r){verses.push(r);return '';}).replace(/\n{3,}/g,'\n\n').trim();
+        if(text)add('m bot',text);
+        var vp=verses.slice(0,1).reduce(function(p,r){return p.then(function(){return verse(r);});},Promise.resolve());
+        return vp.then(function(){
+          busy=false;
+          speak(text,function(){if(hands&&state==='idle')startListening();});
+          if(!voiceReplies||!synth)setState('idle');
+        });
+      })
+      .catch(function(){add('m bot','I am having trouble right now. Please try again in a moment.');setState('idle');})
+      .then(function(){busy=false;b.disabled=false;});
+  }
+
+  add('m bot','Hi, I am Chuckles. I am here to listen. Tap the circle and tell me what is on your heart. You can talk about your day, your worries, or anything that feels heavy. There is no rush.');
+  if(synth&&voiceReplies){/* greeting is shown only, voices need a tap first on most phones */}
+
+  f.addEventListener('submit',function(e){e.preventDefault();var msg=t.value.trim();if(!msg)return;t.value='';handle(msg);});
+  t.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit();}});
+})();
+</script>
+</body>
+</html>
