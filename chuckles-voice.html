@@ -138,9 +138,8 @@ textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
   }
   function chunks(text){
     var parts=text.replace(/\s+/g,' ').match(/[^.!?]+[.!?]*/g)||[text];
-    var out=[parts[0].trim()],cur='';
-    parts.slice(1).forEach(function(p){if((cur+p).length>260&&cur){out.push(cur.trim());cur=p;}else cur+=p;});
-    if(cur.trim())out.push(cur.trim());
+    var out=[parts[0].trim()],rest=parts.slice(1).join('').trim();
+    if(rest)out.push(rest.slice(0,690));
     return out;
   }
   var curAudio=null,speakId=0,natural=true;
